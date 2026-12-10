@@ -120,7 +120,7 @@ export const BOOKING_SELECT = `
   trip:trips!trip_id (
     id, from_location, to_location, departure_date, departure_time,
     price_per_seat, status, from_lat, from_lng, to_lat, to_lng,
-    vehicle:vehicles!vehicle_id ( make, model, color, plate_number )
+    vehicle:vehicles!vehicle_id ( make, model, color )
   ),
   passenger:users!passenger_id ( ${PERSON} ),
   driver:users!driver_id ( ${PERSON} )

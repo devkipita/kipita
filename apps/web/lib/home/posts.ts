@@ -5,6 +5,7 @@ import { CAR_SEATS_MISSING, isCarSeats } from "@kipita/shared";
 import { createClient } from "@/lib/supabase/server";
 import { isPhoneConfirmed } from "@/lib/auth/phone";
 import { fetchDriverKyc } from "@/lib/driver/kyc";
+import { fetchMyVehicleRows, findByPlate } from "@/lib/home/vehicle";
 import { postRequestSchema, postTripSchema } from "@/lib/validators/home";
 import type { PostRequestInput, PostTripInput } from "@/lib/validators/home";
 import { LIMITS, rateLimit, retryMessage } from "@/lib/security/rate-limit";
@@ -82,12 +83,9 @@ async function resolveVehicle(
       return (latest?.id as string | undefined) ?? null;
     }
 
-    const { data: existing } = await supabase
-      .from("vehicles")
-      .select("id")
-      .eq("driver_id", userId)
-      .eq("plate_number", details.plate_number)
-      .maybeSingle();
+    const rows = await fetchMyVehicleRows(supabase);
+    if (!rows) return null;
+    const existing = findByPlate(rows, details.plate_number);
 
     const patch = Object.fromEntries(
       Object.entries(details).filter(([, v]) => v !== null),
@@ -129,17 +127,12 @@ async function resolveVehicle(
  */
 async function carSeatsFor(
   supabase: Awaited<ReturnType<typeof createClient>>,
-  userId: string,
   plate: string | undefined,
 ): Promise<{ seats: number | null } | { error: string }> {
   if (!plate) return { seats: null };
-  const { data, error } = await supabase
-    .from("vehicles")
-    .select("seat_capacity, seats_confirmed_at")
-    .eq("driver_id", userId)
-    .eq("plate_number", plate.trim().toUpperCase())
-    .maybeSingle();
-  if (error || !data) return { seats: null };
+  const rows = await fetchMyVehicleRows(supabase);
+  const data = rows ? findByPlate(rows, plate) : null;
+  if (!data) return { seats: null };
   if (!data.seats_confirmed_at || !isCarSeats(data.seat_capacity)) return { error: CAR_SEATS_MISSING };
   return { seats: data.seat_capacity };
 }
@@ -199,7 +192,7 @@ export async function createTripAction(input: PostTripInput): Promise<PostResult
     return { ok: false, error: "That time has passed. Pick a later one." };
   }
 
-  const car = await carSeatsFor(supabase, session.userId, trip.vehicle_plate);
+  const car = await carSeatsFor(supabase, trip.vehicle_plate);
   if ("error" in car) return { ok: false, error: car.error };
 
   const priceCheck = await checkTripPrice(supabase, {

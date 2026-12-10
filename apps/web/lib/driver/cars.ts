@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { isCarSeats } from "@kipita/shared";
 import { createClient } from "@/lib/supabase/server";
 import { PLATE_ERROR, isPlate } from "@/lib/home/plate";
-import type { GarageCar } from "@/lib/home/vehicle";
+import { fetchMyVehicleRows, findByPlate, type GarageCar } from "@/lib/home/vehicle";
 
 /** `seats` counts the driver's own seat too, the way people say it ("a 7-seater"). */
 export type CarInput = { make: string; model: string; plate: string; color: string; seats: number };
@@ -39,12 +39,9 @@ export async function saveCarAction(input: CarInput): Promise<CarResult> {
   const userId = await currentUserId(supabase);
   if (!userId) return { ok: false, error: "Session expired. Sign in again." };
 
-  const { data: mine } = await supabase
-    .from("vehicles")
-    .select("id")
-    .eq("driver_id", userId)
-    .eq("plate_number", plate)
-    .maybeSingle();
+  const rows = await fetchMyVehicleRows(supabase);
+  if (!rows) return { ok: false, error: "Couldn't save that car. Try again." };
+  const mine = findByPlate(rows, plate);
 
   const fields = {
     make,
@@ -89,11 +86,15 @@ export async function saveCarSeatsAction(input: {
   const userId = await currentUserId(supabase);
   if (!userId) return { ok: false, error: "Session expired. Sign in again." };
 
+  const rows = await fetchMyVehicleRows(supabase);
+  const mine = rows ? findByPlate(rows, input.plate) : null;
+  if (!mine) return { ok: false, error: "Couldn't save that. Try again." };
+
   const { data, error } = await supabase
     .from("vehicles")
     .update({ seat_capacity: input.seats, seats_confirmed_at: new Date().toISOString() })
+    .eq("id", mine.id)
     .eq("driver_id", userId)
-    .eq("plate_number", input.plate.trim().toUpperCase())
     .select("id")
     .maybeSingle();
 

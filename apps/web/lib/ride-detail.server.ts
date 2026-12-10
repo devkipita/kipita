@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { fetchTripPlates } from "@/lib/trips/plates";
 import type {
   RequestDetail,
   RideDetail,
@@ -16,7 +17,7 @@ const TRIP_SELECT = `
   seats_total, seats_available, price_per_seat, preferences, status,
   description,
   driver:users!driver_id ( ${PERSON_COLUMNS} ),
-  vehicle:vehicles!vehicle_id ( make, model, year, color, plate_number )
+  vehicle:vehicles!vehicle_id ( make, model, year, color )
 `;
 
 const REQUEST_SELECT = `
@@ -57,15 +58,17 @@ export async function fetchRideDetail(
 }
 
 async function fetchTrip(supabase: Supabase, id: string): Promise<TripDetail | null> {
-  const { data, error } = await supabase
-    .from("trips")
-    .select(TRIP_SELECT)
-    .eq("id", id)
-    .maybeSingle();
+  // The plate is not on the car's row: the database gives it only to the driver, an admin and a
+  // passenger with a paid seat, so it is asked for next to the ride.
+  const [{ data, error }, plates] = await Promise.all([
+    supabase.from("trips").select(TRIP_SELECT).eq("id", id).maybeSingle(),
+    fetchTripPlates(supabase, [id]),
+  ]);
   if (error) throw new RideLoadError("trip", error.code, error.message);
   if (!data) return null;
 
   const row = data as Record<string, unknown>;
+  const car = one(row.vehicle as Omit<RideVehicle, "plate_number"> | Omit<RideVehicle, "plate_number">[] | null);
   return {
     kind: "trip",
     id: row.id as string,
@@ -80,7 +83,7 @@ async function fetchTrip(supabase: Supabase, id: string): Promise<TripDetail | n
     status: (row.status as string) ?? "posted",
     description: (row.description as string | null) ?? null,
     driver: one(row.driver as RidePerson | RidePerson[] | null),
-    vehicle: one(row.vehicle as RideVehicle | RideVehicle[] | null),
+    vehicle: car ? { ...car, plate_number: plates.get(id) ?? null } : null,
   };
 }
 
