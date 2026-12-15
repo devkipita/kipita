@@ -7,7 +7,9 @@ export type FlagKey =
   | "instant_booking"
   | "ride_chat"
   | "web_push"
-  | "publish_before_approval";
+  | "publish_before_approval"
+  | "wallet"
+  | "direct_pay";
 
 export type SettingKey =
   | "platform_fee_percent"
@@ -60,6 +62,21 @@ export function settingOf(platform: Platform, key: SettingKey): number {
 
 export function flagOf(platform: Platform, key: FlagKey): boolean {
   return platform.flags[key] === true;
+}
+
+export type PilotFeatures = {
+  wallet: boolean;
+  directPay: boolean;
+};
+
+export const NO_PILOT_FEATURES: PilotFeatures = { wallet: false, directPay: false };
+
+export function pilotFeaturesOf(platform: Platform): PilotFeatures {
+  return { wallet: flagOf(platform, "wallet"), directPay: flagOf(platform, "direct_pay") };
+}
+
+export function walletPayOffered(features: PilotFeatures): boolean {
+  return features.wallet && !features.directPay;
 }
 
 export type FareBreakdown = {

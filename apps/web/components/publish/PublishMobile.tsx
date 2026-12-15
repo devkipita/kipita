@@ -972,17 +972,13 @@ const Cta = styled.button<{ $tone: "go" | "publish" | "off" }>`
 export function PublishMobile({
   userId,
   savedCars: initialCars = [],
-  publishBeforeApproval = false,
   prefill = null,
 }: {
   userId: string;
   savedCars?: SavedCar[];
-  publishBeforeApproval?: boolean;
   prefill?: Prefill | null;
 }) {
   const { kycStatus, requireKyc, requirePhone } = useAppMode();
-  const submitted = kycStatus === "approved" || kycStatus === "pending";
-  const willWait = kycStatus !== "approved" && !publishBeforeApproval;
 
   const [savedCars, setSavedCars] = useState<SavedCar[]>(initialCars);
   const savedPlates = initialCars.map((c) => c.plate).join(",");
@@ -1233,7 +1229,6 @@ export function PublishMobile({
     else if (kind === "seats") go(3);
     else if (kind === "others") go(4);
     else if (kind === "price" || kind === "carType") go(4);
-    else if (kind === "kyc") requireKyc(sendTrip);
     else if (kind === "phone") requirePhone(sendTrip);
     else publish();
   }
@@ -1242,10 +1237,6 @@ export function PublishMobile({
     const wrong = problem();
     if (wrong) {
       setBlock(wrong);
-      return;
-    }
-    if (!submitted) {
-      requireKyc(sendTrip);
       return;
     }
     sendTrip();
@@ -1277,7 +1268,7 @@ export function PublishMobile({
       moved.current = true;
       // No confirmation page: it only restated the review that was just
       // approved, and the ride itself is the better place to land.
-      window.location.assign(result.awaiting ? "/trips" : `/ride/${result.id}`);
+      window.location.assign(`/ride/${result.id}`);
     });
   }
 
@@ -1422,9 +1413,7 @@ export function PublishMobile({
     step === 7
       ? pending
         ? "Publishing…"
-        : submitted
-          ? "Publish ride"
-          : "Verify to publish"
+        : "Publish ride"
       : "Continue";
 
   return (
@@ -1819,9 +1808,8 @@ export function PublishMobile({
                   <VerifyStatusCard
                     compact
                     stage={kycStatus === "pending" ? "pending" : kycStatus === "rejected" ? "rejected" : "none"}
-                    liveNow={publishBeforeApproval}
-                    action={kycStatus === "pending" ? undefined : kycStatus === "rejected" ? "Resubmit documents" : "Verify now"}
-                    onAction={kycStatus === "pending" ? undefined : publish}
+                    action={kycStatus === "pending" ? undefined : kycStatus === "rejected" ? "Send again" : "Get verified"}
+                    onAction={kycStatus === "pending" ? undefined : () => requireKyc()}
                   />
                 )}
                 {error && (

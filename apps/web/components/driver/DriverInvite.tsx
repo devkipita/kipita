@@ -67,7 +67,7 @@ const Hero = styled.div`
   flex-direction: column;
   align-items: center;
   gap: 12px;
-  padding: 28px 22px 22px;
+  padding: 28px 24px 24px;
   background: ${nocturne.greenDeep};
   color: ${nocturne.onGreen};
   text-align: center;
@@ -114,7 +114,7 @@ const Steps = styled.ol`
   flex-direction: column;
   gap: 10px;
   margin: 0;
-  padding: 20px 22px 4px;
+  padding: 20px 24px 4px;
   list-style: none;
 
   li {
@@ -141,10 +141,18 @@ const Steps = styled.ol`
   }
 `;
 
+const Privacy = styled.p`
+  margin: 0;
+  padding: 12px 24px 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: ${nocturne.muted};
+`;
+
 const Foot = styled.div`
   display: flex;
   gap: 10px;
-  padding: 18px 22px calc(22px + env(safe-area-inset-bottom));
+  padding: 18px 24px calc(24px + env(safe-area-inset-bottom));
 
   button {
     flex: 1;
@@ -178,9 +186,9 @@ const Foot = styled.div`
 `;
 
 const STEPS = [
-  { art: <DocumentArt />, title: "Your ID or licence", text: "A clear photo and its number." },
-  { art: <SelfieArt />, title: "A profile photo", text: "So passengers know who to look for." },
-  { art: <CarArt />, title: "Your car", text: "With the number plate showing." },
+  { art: <DocumentArt />, title: "1. Your document", text: "A clear photo and its number." },
+  { art: <SelfieArt />, title: "2. Your profile photo", text: "So passengers know who to look for." },
+  { art: <CarArt />, title: "3. Photo of your car", text: "With the number plate showing." },
 ];
 
 export function DriverInvite({ open, onYes, onLater }: { open: boolean; onYes: () => void; onLater: () => void }) {
@@ -207,9 +215,9 @@ export function DriverInvite({ open, onYes, onLater }: { open: boolean; onYes: (
           </Close>
           <VerifiedBadgeIcon size={48} onDark />
           <h2 id="driver-invite-title" ref={titleRef} tabIndex={-1}>
-            Will you be driving too?
+            Get verified
           </h2>
-          <p>Get verified to offer seats and get paid.</p>
+          <p>Optional. Riders can filter for verified drivers.</p>
         </Hero>
         <Steps aria-label="What you will need">
           {STEPS.map((s) => (
@@ -222,12 +230,13 @@ export function DriverInvite({ open, onYes, onLater }: { open: boolean; onYes: (
             </li>
           ))}
         </Steps>
+        <Privacy>Your photos go to our review team. Riders never see them.</Privacy>
         <Foot>
           <button type="button" className="later" onClick={onLater}>
             Not now
           </button>
           <button type="button" className="yes" onClick={onYes}>
-            Yes, verify me
+            Start verification
             <ArrowRight size={18} weight="bold" />
           </button>
         </Foot>

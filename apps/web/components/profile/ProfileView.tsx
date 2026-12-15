@@ -264,8 +264,7 @@ export function ProfileView({
   const {
     mode: appMode,
     setMode: setAppMode,
-    driverReady,
-    requireKyc,
+    features,
   } = useAppMode();
   const dob = profile.date_of_birth
     ? new Date(profile.date_of_birth).toLocaleDateString("en-KE", {
@@ -285,7 +284,7 @@ export function ProfileView({
             <Pills>
               <Pill $ok={profile.is_verified}>
                 <BadgeCheck size={13} />
-                {profile.is_verified ? "Verified" : "Unverified"}
+                {profile.is_verified ? "Verified" : "Not verified"}
               </Pill>
               {profile.email_verified && (
                 <Pill $ok>
@@ -375,24 +374,28 @@ export function ProfileView({
           <ChangePasswordCard email={profile.email} />
         </Panel>
 
-        <SectionTitle>Money</SectionTitle>
-        <Panel>
-          <LinkRow
-            icon={Wallet}
-            title="Wallet"
-            description="Balance, escrow and payouts"
-            href="/wallet"
-            tone="green"
-          />
-          <LinkRow
-            icon={Gift}
-            title="Invite friends"
-            description="Invite friends, earn credit"
-            href="/referrals"
-            tone="lime"
-            last
-          />
-        </Panel>
+        {features.wallet && (
+          <>
+            <SectionTitle>Money</SectionTitle>
+            <Panel>
+              <LinkRow
+                icon={Wallet}
+                title="Wallet"
+                description="Balance, escrow and payouts"
+                href="/wallet"
+                tone="green"
+              />
+              <LinkRow
+                icon={Gift}
+                title="Invite friends"
+                description="Invite friends, earn credit"
+                href="/referrals"
+                tone="lime"
+                last
+              />
+            </Panel>
+          </>
+        )}
 
         <SectionTitle>How you use Kipita</SectionTitle>
         <Panel>
@@ -410,15 +413,7 @@ export function ProfileView({
             <Switch
               checked={appMode === "driver"}
               onChange={() => {
-                if (appMode === "driver") {
-                  setAppMode("passenger");
-                  return;
-                }
-                if (!driverReady) {
-                  requireKyc();
-                  return;
-                }
-                setAppMode("driver");
+                setAppMode(appMode === "driver" ? "passenger" : "driver");
               }}
               label="Driver mode"
             />

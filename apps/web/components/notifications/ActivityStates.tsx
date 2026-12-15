@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import styled, { css } from "styled-components";
+import { useOptionalAppMode } from "@/components/nav/AppShell";
 import { ArrowRight, ArrowClockwise } from "@/components/icons";
 import { Shimmer } from "@/components/ui/Shimmer";
 import { BreakArt } from "@/components/ui/StatusArt";
@@ -76,7 +77,7 @@ function EmptyArt({ kind }: { kind: EmptyKind }) {
 
 type EmptyCopy = { title: string; lead: string; href: string; label: string };
 
-function emptyCopy(kind: EmptyKind, driver: boolean): EmptyCopy {
+function emptyCopy(kind: EmptyKind, driver: boolean, walletOn: boolean): EmptyCopy {
   const start = driver
     ? { href: "/publish", label: "Publish a ride" }
     : { href: "/home", label: "Find a ride" };
@@ -90,7 +91,7 @@ function emptyCopy(kind: EmptyKind, driver: boolean): EmptyCopy {
         ...start,
       };
     case "payments":
-      return driver
+      return driver && walletOn
         ? { title: "No payments yet", lead: "Earnings appear here.", href: "/wallet", label: "Open wallet" }
         : { title: "No payments yet", lead: "Payments and refunds appear here.", ...start };
     case "alerts":
@@ -260,7 +261,8 @@ export function ActivityEmpty({
   compact?: boolean;
   onNavigate?: () => void;
 }) {
-  const copy = emptyCopy(kind, driver);
+  const walletOn = useOptionalAppMode()?.features.wallet ?? false;
+  const copy = emptyCopy(kind, driver, walletOn);
   return (
     <StateBox $compact={compact} role="status">
       <ArtSlot $compact={compact}>

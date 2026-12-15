@@ -188,7 +188,7 @@ const Action = styled.button`
 
 type Copy = { title: string; body: ReactNode; steps: [string, string, string]; at: 0 | 1 | 3 };
 
-function copyFor(stage: VerifyStage, context: "publish" | "ride", liveNow: boolean): Copy {
+function copyFor(stage: VerifyStage, context: "publish" | "ride"): Copy {
   if (context === "ride") {
     if (stage === "pending")
       return {
@@ -206,28 +206,26 @@ function copyFor(stage: VerifyStage, context: "publish" | "ride", liveNow: boole
   }
   if (stage === "pending")
     return {
-      title: liveNow ? "Your documents are in review" : "Publish now, live once you're verified",
-      body: liveNow
-        ? "Passengers can book while we check your documents."
-        : "Goes live once you're verified.",
-      steps: ["Documents sent", "In review", "Live for passengers"],
+      title: "In review",
+      body: "You can offer rides while we check.",
+      steps: ["Documents sent", "In review", "Verified"],
       at: 1,
     };
   if (stage === "rejected")
     return {
-      title: "Send your documents again",
+      title: "We could not verify you",
       body: (
         <>
-          <b>Your last verification didn't go through.</b> Send clear photos of your ID, licence and car.
+          <b>Check your details and send them again.</b> You can still post rides.
         </>
       ),
-      steps: ["Resubmit", "Review", "Live for passengers"],
+      steps: ["Send again", "Review", "Verified"],
       at: 0,
     };
   return {
-    title: "Get verified to go live",
-    body: "Verify once: your ID, driving licence and a photo of your car.",
-    steps: ["Verify", "Review", "Live for passengers"],
+    title: "Get verified",
+    body: "Optional. Riders can filter for verified drivers.",
+    steps: ["Your document", "Your profile photo", "Photo of your car"],
     at: 0,
   };
 }
@@ -235,19 +233,17 @@ function copyFor(stage: VerifyStage, context: "publish" | "ride", liveNow: boole
 export function VerifyStatusCard({
   stage,
   context = "publish",
-  liveNow = false,
   compact,
   action,
   onAction,
 }: {
   stage: VerifyStage;
   context?: "publish" | "ride";
-  liveNow?: boolean;
   compact?: boolean;
   action?: ReactNode;
   onAction?: () => void;
 }) {
-  const c = copyFor(stage, context, liveNow);
+  const c = copyFor(stage, context);
   return (
     <Card $stage={stage} $compact={compact} aria-live="polite">
       <ArtSlot $compact={compact}>

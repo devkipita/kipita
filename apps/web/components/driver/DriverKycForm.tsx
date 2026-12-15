@@ -1998,13 +1998,13 @@ export function DriverKycForm({
               </Scene>
 
               <p style={{ margin: 0, fontSize: 15, lineHeight: 1.5, color: "var(--n-muted)" }}>
-                Your ride goes live once you’re verified.
+                You can offer rides while we check.
               </p>
               <Timeline>
                 {[
                   ["Details and photos sent", "Just now"],
                   ["Verification", "In review"],
-                  ["Your ride goes live", "Once verified"],
+                  ["You are verified", "Once approved"],
                 ].map(([label, meta], i) => (
                   <li key={label}>
                     <span

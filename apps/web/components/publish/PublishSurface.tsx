@@ -17,12 +17,10 @@ function subscribe(onChange: () => void) {
 
 export function PublishSurface({
   savedCars,
-  publishBeforeApproval,
   driverName,
   userId,
 }: {
   savedCars: SavedCar[];
-  publishBeforeApproval: boolean;
   driverName: string;
   userId: string;
 }) {
@@ -39,14 +37,12 @@ export function PublishSurface({
     <PublishMobile
       userId={userId}
       savedCars={savedCars}
-      publishBeforeApproval={publishBeforeApproval}
       prefill={prefill}
     />
   ) : (
     <PublishWeb
       userId={userId}
       savedCars={savedCars}
-      publishBeforeApproval={publishBeforeApproval}
       driverName={driverName}
       prefill={prefill}
     />

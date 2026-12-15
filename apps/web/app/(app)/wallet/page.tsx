@@ -5,6 +5,8 @@ import { WalletView } from "@/components/wallet/WalletView";
 import { WalletError } from "@/components/wallet/WalletError";
 import { getProfile } from "@/lib/auth/session";
 import { readMode } from "@/lib/home/mode.server";
+import { fetchPlatform } from "@/lib/platform.server";
+import { flagOf } from "@/lib/platform";
 import { isValidKeLocal, normalizeKeLocal } from "@/lib/phone";
 import {
   fetchWalletSummary,
@@ -41,6 +43,8 @@ async function loadWallet() {
 }
 
 export default async function WalletPage() {
+  if (!flagOf(await fetchPlatform(), "wallet")) redirect("/home");
+
   const profile = await getProfile();
   if (!profile) redirect("/auth/sign-in?next=/wallet");
 

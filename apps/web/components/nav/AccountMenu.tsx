@@ -15,6 +15,7 @@ import { useInstall } from "@/lib/app/install";
 import { signOutAction } from "@/lib/auth/actions";
 import type { Profile } from "@/lib/auth/types";
 import { dur, ease, nocturne } from "@/lib/nocturne";
+import { NO_PILOT_FEATURES } from "@/lib/platform";
 import { ACCOUNT_NAV, isNavItemActive, type NavCounts, type NavItem } from "./nav-items";
 
 type Size = "menu" | "sheet";
@@ -22,9 +23,9 @@ type Size = "menu" | "sheet";
 const THEME = "theme";
 const INSTALL = "install";
 
-const GROUPS: { title: string; keys: string[] }[] = [
+const GROUPS: { title: string; keys: string[]; needsWallet?: true }[] = [
   { title: "Your trips", keys: ["trips", "notifications", "alerts"] },
-  { title: "Money", keys: ["wallet", "referrals"] },
+  { title: "Money", keys: ["wallet", "referrals"], needsWallet: true },
   { title: "Account and help", keys: ["profile", THEME, INSTALL, "help", "legal"] },
 ];
 
@@ -291,7 +292,9 @@ export function AccountMenu({
   onNavigate: () => void;
 }) {
   const pathname = usePathname() ?? "/";
-  const mode = useOptionalAppMode()?.mode ?? "passenger";
+  const shell = useOptionalAppMode();
+  const mode = shell?.mode ?? "passenger";
+  const walletOn = (shell?.features ?? NO_PILOT_FEATURES).wallet;
   const byKey = new Map(ACCOUNT_NAV.map((item) => [item.key, item]));
 
   const row = (item: NavItem) => {
@@ -330,7 +333,7 @@ export function AccountMenu({
           {lead.map(row)}
         </Group>
       ) : null}
-      {GROUPS.map((g) => (
+      {GROUPS.filter((g) => walletOn || !g.needsWallet).map((g) => (
         <Group key={g.title} aria-labelledby={`account-group-${g.keys[0]}`}>
           <h3 id={`account-group-${g.keys[0]}`}>{g.title}</h3>
           {g.keys.map((k) => {

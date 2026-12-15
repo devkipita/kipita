@@ -418,6 +418,7 @@ export function PayPanel({
   seatsLine,
   defaultPhone,
   walletBalance,
+  offerWallet,
   ruleLines,
   onBusy,
   onClose,
@@ -432,13 +433,14 @@ export function PayPanel({
   seatsLine: string;
   defaultPhone?: string | null;
   walletBalance: number | null;
+  offerWallet: boolean;
   /** The cancellation rule in plain words, shown before the passenger pays. */
   ruleLines?: string[];
   onBusy: (busy: boolean) => void;
   onClose: () => void;
   onPaid: () => void;
 }) {
-  const walletCovers = walletBalance != null && walletBalance >= amount;
+  const walletCovers = offerWallet && walletBalance != null && walletBalance >= amount;
 
   const [method, setMethod] = useState<Method>(
     walletCovers ? "wallet" : "mpesa",
@@ -654,27 +656,29 @@ export function PayPanel({
                   </Collapse>
                 </Option>
 
-                <Option $on={method === "wallet"} $off={!walletCovers}>
-                  <label>
-                    <input
-                      className="sr"
-                      type="radio"
-                      name="pay-method"
-                      value="wallet"
-                      checked={method === "wallet"}
-                      disabled={!walletCovers}
-                      onChange={() => choose("wallet")}
-                    />
-                    <span className="logo">
-                      <Wallet size={22} />
-                    </span>
-                    <span className="name">
-                      <b>Kipita wallet</b>
-                      <small>{walletNote}</small>
-                    </span>
-                    <span className="dot" aria-hidden />
-                  </label>
-                </Option>
+                {offerWallet && (
+                  <Option $on={method === "wallet"} $off={!walletCovers}>
+                    <label>
+                      <input
+                        className="sr"
+                        type="radio"
+                        name="pay-method"
+                        value="wallet"
+                        checked={method === "wallet"}
+                        disabled={!walletCovers}
+                        onChange={() => choose("wallet")}
+                      />
+                      <span className="logo">
+                        <Wallet size={22} />
+                      </span>
+                      <span className="name">
+                        <b>Kipita wallet</b>
+                        <small>{walletNote}</small>
+                      </span>
+                      <span className="dot" aria-hidden />
+                    </label>
+                  </Option>
+                )}
               </Options>
             </section>
 

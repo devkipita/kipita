@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { requireProfile } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { fetchMyCars } from "@/lib/home/vehicle";
-import { fetchPlatform } from "@/lib/platform.server";
 import { PublishSurface } from "@/components/publish/PublishSurface";
 
 export const metadata: Metadata = {
@@ -15,15 +14,11 @@ export const metadata: Metadata = {
 export default async function PublishPage() {
   const profile = await requireProfile("/publish");
   const supabase = await createClient();
-  const [cars, platform] = await Promise.all([
-    fetchMyCars(supabase).catch(() => []),
-    fetchPlatform(),
-  ]);
+  const cars = await fetchMyCars(supabase).catch(() => []);
 
   return (
     <PublishSurface
       userId={profile.id}
-      publishBeforeApproval={platform.flags.publish_before_approval === true}
       driverName={profile.full_name ?? ""}
       savedCars={cars}
     />

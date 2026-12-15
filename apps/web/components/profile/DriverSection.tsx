@@ -119,10 +119,18 @@ const Reload = styled(Pill)`
 `;
 
 const STATUS = {
-  not_submitted: { text: "Not verified yet", action: "Get verified" },
-  pending: { text: "In review. We’ll let you know.", action: null },
-  approved: { text: "Verified driver", action: null },
-  rejected: { text: "We couldn’t verify your details", action: "Send again" },
+  not_submitted: {
+    title: "Driver verification",
+    text: "You can post rides. Riders can filter for verified drivers.",
+    action: "Get verified",
+  },
+  pending: { title: "Driver verification", text: "You can offer rides while we check.", action: null },
+  approved: { title: "You are verified", text: "Riders see a seal on your rides.", action: null },
+  rejected: {
+    title: "We could not verify you",
+    text: "Check your details and send them again. You can still post rides.",
+    action: "Send again",
+  },
 } as const;
 
 export function DriverSection({
@@ -160,7 +168,7 @@ export function DriverSection({
     <>
       <SectionTitle>Driving</SectionTitle>
       <Panel>
-        <ControlRow icon={SealCheck} title="Driver verification" description={status.text} tone="green">
+        <ControlRow icon={SealCheck} title={status.title} description={status.text} tone="green">
           {status.action && (
             <Pill type="button" onClick={() => requireKyc()}>
               {status.action}

@@ -406,8 +406,8 @@ export function PersonCard({ person, label, role }: { person: CardPerson; label:
           <span className="who">
             <b>{name}</b>
             <span className="verified" data-on={person.is_verified ? "true" : "false"}>
-              <SealCheck size={16} weight={person.is_verified ? "fill" : "regular"} aria-hidden />
-              {person.is_verified ? (role === "driver" ? "Verified driver" : "Verified") : "Not yet verified"}
+              {person.is_verified && <SealCheck size={16} weight="fill" aria-hidden />}
+              {person.is_verified ? (role === "driver" ? "Verified driver" : "Verified") : "Not verified"}
             </span>
           </span>
         </Identity>

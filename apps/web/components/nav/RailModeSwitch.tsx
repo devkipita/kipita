@@ -63,22 +63,14 @@ const Compact = styled.button<{ $collapsed: boolean }>`
 export function RailModeSwitch({
   mode,
   collapsed,
-  driverReady,
   onModeChange,
-  onKycRequired,
 }: {
   mode: AppMode;
   collapsed: boolean;
-  driverReady: boolean;
   onModeChange: (next: AppMode) => void;
-  onKycRequired: () => void;
 }) {
   function choose(next: AppMode) {
     if (next === mode) return;
-    if (next === "driver" && !driverReady) {
-      onKycRequired();
-      return;
-    }
     onModeChange(next);
   }
 

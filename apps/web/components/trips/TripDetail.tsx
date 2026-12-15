@@ -918,6 +918,7 @@ export function TripDetail({
   viewerId,
   viewerPhone,
   walletBalance,
+  offerWallet,
   cancelConfig,
   noShow,
   cancelledBy,
@@ -928,6 +929,7 @@ export function TripDetail({
   viewerId: string;
   viewerPhone?: string | null;
   walletBalance: number | null;
+  offerWallet: boolean;
   cancelConfig: CancellationConfig;
   noShow: NoShowState | null;
   cancelledBy: string | null;
@@ -1543,6 +1545,7 @@ export function TripDetail({
           }
           defaultPhone={viewerPhone ?? null}
           walletBalance={walletBalance}
+          offerWallet={offerWallet}
           ruleLines={cancellationRuleLines(cancelConfig)}
           onBusy={setPayBusy}
           onClose={() => setSide(null)}

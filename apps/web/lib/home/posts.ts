@@ -4,7 +4,6 @@ import { revalidatePath } from "next/cache";
 import { CAR_SEATS_MISSING, isCarSeats } from "@kipita/shared";
 import { createClient } from "@/lib/supabase/server";
 import { isPhoneConfirmed } from "@/lib/auth/phone";
-import { fetchDriverKyc } from "@/lib/driver/kyc";
 import { fetchMyVehicleRows, findByPlate } from "@/lib/home/vehicle";
 import { postRequestSchema, postTripSchema } from "@/lib/validators/home";
 import type { PostRequestInput, PostTripInput } from "@/lib/validators/home";
@@ -22,8 +21,8 @@ import { checkTripPrice } from "@/lib/fare/quote.server";
  */
 
 export type PostResult =
-  | { ok: true; kind: "trip" | "request"; id: string; awaiting?: boolean }
-  | { ok: false; error: string; fix?: "kyc" | "phone" };
+  | { ok: true; kind: "trip" | "request"; id: string }
+  | { ok: false; error: string; fix?: "phone" };
 
 const PROFILE_NOT_READY =
   "Profile not ready. Sign out and back in.";
@@ -154,22 +153,6 @@ export async function createTripAction(input: PostTripInput): Promise<PostResult
   );
   if (!gate.ok) return { ok: false, error: retryMessage(gate.retryAfterMs) };
 
-  // The mode cookie is a UI preference, so re-check the real gate here.
-  const kyc = await fetchDriverKyc(supabase, session.userId);
-  if (!kyc.hasApplied) {
-    return {
-      ok: false,
-      error: "Get verified to publish a ride.",
-      fix: "kyc",
-    };
-  }
-  if (kyc.status === "rejected") {
-    return {
-      ok: false,
-      error: "Verification failed. Resubmit your details.",
-      fix: "kyc",
-    };
-  }
   // The database refuses this too (migration 075); asking here gives a clear message.
   if (!(await isPhoneConfirmed(supabase))) {
     return {
@@ -177,13 +160,6 @@ export async function createTripAction(input: PostTripInput): Promise<PostResult
       error: "Verify your number to publish.",
       fix: "phone",
     };
-  }
-  let status: "posted" | "awaiting_approval" = "posted";
-  if (kyc.status === "pending") {
-    const { data: early } = await supabase.rpc("flag_enabled", {
-      p_key: "publish_before_approval",
-    });
-    if (early !== true) status = "awaiting_approval";
   }
 
   const trip = parsed.data;
@@ -224,7 +200,7 @@ export async function createTripAction(input: PostTripInput): Promise<PostResult
       price_per_seat: trip.price_per_seat,
       discount_percent: trip.discount_percent ?? null,
       preferences: trip.preferences,
-      status,
+      status: "posted",
     })
     .select("id")
     .maybeSingle();
@@ -235,7 +211,7 @@ export async function createTripAction(input: PostTripInput): Promise<PostResult
       error: writeError(
         error,
         error?.code === "42501"
-          ? "Waiting for verification."
+          ? "Verify your number to publish."
           : "Couldn't post that ride. Try again.",
       ),
     };
@@ -243,7 +219,7 @@ export async function createTripAction(input: PostTripInput): Promise<PostResult
 
   revalidatePath("/home");
   revalidatePath("/trips");
-  return { ok: true, kind: "trip", id: data.id as string, awaiting: status === "awaiting_approval" };
+  return { ok: true, kind: "trip", id: data.id as string };
 }
 
 export async function createRideRequestAction(

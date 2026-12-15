@@ -24,6 +24,7 @@ import { VisuallyHidden } from "@/components/ui/VisuallyHidden";
 import type { Profile } from "@/lib/auth/types";
 import type { SupportCase } from "@/lib/support/types";
 import type { AppMode } from "@/lib/home/mode";
+import { NO_PILOT_FEATURES, type PilotFeatures } from "@/lib/platform";
 import { setModeAction } from "@/lib/home/mode-actions";
 import { BOTTOM_BAR_SPACE, TOPBAR_H, TOPBAR_H_SM } from "@/lib/nav/rail";
 import { dur, ease, nocturne } from "@/lib/nocturne";
@@ -40,10 +41,10 @@ import { SkipToContent } from "./SkipToContent";
 type ModeContext = {
   mode: AppMode;
   setMode: (next: AppMode) => void;
-  driverReady: boolean;
   kycStatus: KycStatus;
   requireKyc: (after?: () => void) => void;
   requirePhone: (after?: () => void) => void;
+  features: PilotFeatures;
 };
 
 const Ctx = createContext<ModeContext | null>(null);
@@ -121,6 +122,7 @@ export function AppShell({
   driverHasApplied,
   kycStatus: initialKycStatus = "not_submitted",
   supportCases = [],
+  features = NO_PILOT_FEATURES,
   children,
 }: {
   profile: Profile | null;
@@ -128,6 +130,7 @@ export function AppShell({
   driverHasApplied: boolean;
   kycStatus?: KycStatus;
   supportCases?: SupportCase[];
+  features?: PilotFeatures;
   children: ReactNode;
 }) {
   const pathname = usePathname() ?? "/";
@@ -221,8 +224,8 @@ export function AppShell({
   }, []);
 
   const ctx = useMemo<ModeContext>(
-    () => ({ mode, setMode, driverReady, kycStatus, requireKyc, requirePhone }),
-    [mode, setMode, driverReady, kycStatus, requireKyc, requirePhone],
+    () => ({ mode, setMode, kycStatus, requireKyc, requirePhone, features }),
+    [mode, setMode, kycStatus, requireKyc, requirePhone, features],
   );
 
   const counts = useNavCounts(profile?.id ?? null, mode);
@@ -237,9 +240,7 @@ export function AppShell({
     <RailModeSwitch
       mode={mode}
       collapsed={false}
-      driverReady={driverReady}
       onModeChange={setMode}
-      onKycRequired={openKyc}
     />
   ) : null;
 

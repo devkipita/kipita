@@ -6,6 +6,7 @@ import { routeBetween } from "@/lib/maps/routes.server";
 import { placeKey, type TripRoute } from "@/lib/maps/types";
 import { cancellationConfigFromSettings, isApproxArrival } from "@kipita/shared";
 import { fetchPlatform } from "@/lib/platform.server";
+import { pilotFeaturesOf, walletPayOffered } from "@/lib/platform";
 import { createClient } from "@/lib/supabase/server";
 import { fetchBooking } from "@/lib/trips/server";
 import { NO_JOURNEY, type JourneyState, type NoShowState } from "@/lib/trips/types";
@@ -152,6 +153,7 @@ export default async function TripPage({
       viewerId={profile.id}
       viewerPhone={profile.phone}
       walletBalance={walletBalance}
+      offerWallet={walletPayOffered(pilotFeaturesOf(platform))}
       cancelConfig={cancellationConfigFromSettings(platform.settings)}
       noShow={noShow}
       cancelledBy={cancelledBy}

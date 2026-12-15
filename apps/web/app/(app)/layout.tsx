@@ -10,6 +10,8 @@ import { fetchDriverKyc } from "@/lib/driver/kyc";
 import { readMode } from "@/lib/home/mode.server";
 import { claimReferralFromCookie } from "@/lib/referrals/server";
 import { fetchOpenSupportCases } from "@/lib/support/server";
+import { fetchPlatform } from "@/lib/platform.server";
+import { pilotFeaturesOf } from "@/lib/platform";
 
 export const viewport: Viewport = {
   themeColor: [
@@ -19,7 +21,7 @@ export const viewport: Viewport = {
 };
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
-  const [profile, mode] = await Promise.all([getProfile(), readMode()]);
+  const [profile, mode, platform] = await Promise.all([getProfile(), readMode(), fetchPlatform()]);
 
   if (profile) after(claimReferralFromCookie);
 
@@ -42,6 +44,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         driverHasApplied={driverHasApplied}
         kycStatus={kyc?.status ?? "not_submitted"}
         supportCases={supportCases}
+        features={pilotFeaturesOf(platform)}
       >
         {children}
       </AppShell>

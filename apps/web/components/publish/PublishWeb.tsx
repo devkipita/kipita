@@ -962,17 +962,14 @@ const PublishBtn = styled.button`
 export function PublishWeb({
   userId,
   savedCars = [],
-  publishBeforeApproval = false,
   prefill = null,
 }: {
   userId: string;
   savedCars?: SavedCar[];
-  publishBeforeApproval?: boolean;
   driverName?: string;
   prefill?: Prefill | null;
 }) {
   const { kycStatus, requireKyc, requirePhone } = useAppMode();
-  const submitted = kycStatus === "approved" || kycStatus === "pending";
 
   const initialCars: CarRow[] = savedCars.map((c) => ({ make: c.make, model: c.model, plate: c.plate, color: c.color ?? "", seats: c.seats ?? null }));
   const savedPlates = savedCars.map((c) => c.plate).join(",");
@@ -1198,7 +1195,6 @@ export function PublishWeb({
     else if (kind === "seats") go(3);
     else if (kind === "others") go(4);
     else if (kind === "price" || kind === "carType") go(4);
-    else if (kind === "kyc") requireKyc(sendTrip);
     else if (kind === "phone") requirePhone(sendTrip);
     else publish();
   }
@@ -1207,10 +1203,6 @@ export function PublishWeb({
     const wrong = problem();
     if (wrong) {
       setBlock(wrong);
-      return;
-    }
-    if (!submitted) {
-      requireKyc(sendTrip);
       return;
     }
     sendTrip();
@@ -1241,7 +1233,7 @@ export function PublishWeb({
       moved.current = true;
       // No confirmation page: it only restated the review that was just
       // approved, and the ride itself is the better place to land.
-      router.push(result.awaiting ? "/trips" : `/ride/${result.id}`);
+      router.push(`/ride/${result.id}`);
     });
   }
 
@@ -1478,9 +1470,8 @@ export function PublishWeb({
               <div style={{ marginTop: 28 }}>
                 <VerifyStatusCard
                   stage={kycStatus === "pending" ? "pending" : kycStatus === "rejected" ? "rejected" : "none"}
-                  liveNow={publishBeforeApproval}
-                  action={kycStatus === "pending" ? undefined : kycStatus === "rejected" ? "Resubmit documents" : "Verify now"}
-                  onAction={kycStatus === "pending" ? undefined : publish}
+                  action={kycStatus === "pending" ? undefined : kycStatus === "rejected" ? "Send again" : "Get verified"}
+                  onAction={kycStatus === "pending" ? undefined : () => requireKyc()}
                 />
               </div>
             )}
@@ -1492,7 +1483,7 @@ export function PublishWeb({
               </ReviewBack>
               <PublishBtn type="button" onClick={publish} disabled={pending} aria-busy={pending}>
                 {pending && <ButtonOrb job="committing" />}
-                {pending ? "Publishing" : submitted ? "Publish ride" : "Verify to publish"}
+                {pending ? "Publishing" : "Publish ride"}
                 {!pending && <ArrowRight size={20} weight="bold" />}
               </PublishBtn>
             </Acts>
