@@ -1,5 +1,6 @@
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
+import { flagEnabled } from '../_shared/flags.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -33,6 +34,10 @@ serve(async (req) => {
       Deno.env.get('SUPABASE_URL')!,
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
     );
+
+    if (!(await flagEnabled(supabase, 'wallet'))) {
+      return json({ error: 'The wallet is off for now.' }, 403);
+    }
 
     const jwt = (req.headers.get('Authorization') ?? '').replace('Bearer ', '');
     const { data: authData } = await supabase.auth.getUser(jwt);
