@@ -15,8 +15,11 @@
 --    sign-up; nobody holds truncate, references or trigger rights through the API.
 -- 5. Functions: a visitor can no longer run the admin, wallet, referral, publish or KYC functions.
 --    A short list stays open to them because pages that load without sign-in call them.
--- 6. New tables, functions and sequences are closed to visitors by default, so a forgotten grant fails
---    closed. A future table or function a visitor should see needs an explicit GRANT to anon.
+-- 6. New tables and sequences are closed to visitors by default, so a forgotten grant fails closed. A
+--    future table a visitor should see needs an explicit GRANT to anon.
+--    New FUNCTIONS are not closed by this: PostgreSQL gives every new function EXECUTE to PUBLIC, which
+--    includes visitors (checked in the 15 Dec test). A new function a visitor must not run needs
+--    REVOKE EXECUTE ON FUNCTION ... FROM PUBLIC, anon in the migration that creates it.
 --
 -- New vehicles columns are not readable until granted: add a GRANT SELECT (column) when adding one.
 
@@ -76,7 +79,9 @@ BEGIN
   END LOOP;
 END $$;
 
--- ── 6. Closed by default for what is added later ─────────────────────────────
+-- ── 6. Closed by default for tables and sequences added later ────────────────
+-- The functions line only removes the explicit anon grant; PUBLIC execute on new functions stays, so
+-- every new function still needs its own REVOKE (see the header).
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON TABLES FROM anon;
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM anon;
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon;
