@@ -12,7 +12,7 @@
 -- Left alone on purpose: the awaiting_approval status, the publish_before_approval flag and the
 -- driver_profiles table. They stay in the schema, unused.
 --
--- Numbered 098, not 099: this is applied before direct pay, which docs/PILOT.md names 098 and becomes 099.
+-- Numbered 098, not 099: this is applied before direct pay, which docs/PILOT.md names 098 and which becomes 100 (099 is the wallet payment gate).
 
 begin;
 
