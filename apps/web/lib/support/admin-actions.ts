@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { currentUserIsAdmin } from "@/lib/auth/is-admin";
 import { MESSAGE_COLUMNS, type SupportCaseStatus, type SupportMessage } from "./types";
 
 export type AdminMessageResult =
@@ -20,13 +21,12 @@ async function requireAdminId(
   } = await supabase.auth.getUser();
   if (!user) return { error: "Sign in as an admin." };
 
-  const { data } = await supabase
-    .from("users")
-    .select("id, is_admin")
-    .eq("auth_id", user.id)
-    .maybeSingle();
+  const [{ data }, admin] = await Promise.all([
+    supabase.from("users").select("id").eq("auth_id", user.id).maybeSingle(),
+    currentUserIsAdmin(supabase),
+  ]);
 
-  if (!data?.is_admin) return { error: "Admins only." };
+  if (!data || !admin) return { error: "Admins only." };
   return { id: data.id as string };
 }
 

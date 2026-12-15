@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { currentUserIsAdmin } from "@/lib/auth/is-admin";
 import { safeNextPath } from "@/lib/security/redirect";
 import { attachStepUpTicket, type StepUpIntent } from "@/lib/security/step-up";
 import { clientIp } from "@/lib/security/request";
@@ -88,13 +89,7 @@ export async function GET(request: Request) {
   }
 
   if (isAdmin) {
-    const { data: profile } = await supabase
-      .from("users")
-      .select("is_admin")
-      .eq("auth_id", user.id)
-      .single();
-
-    if (!profile?.is_admin) {
+    if (!(await currentUserIsAdmin(supabase))) {
       await supabase.auth.signOut();
       failUrl.searchParams.set("denied", "1");
       return NextResponse.redirect(failUrl);

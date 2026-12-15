@@ -16,7 +16,7 @@ export default async function PublishPage() {
   const profile = await requireProfile("/publish");
   const supabase = await createClient();
   const [cars, platform] = await Promise.all([
-    fetchMyCars(supabase, profile.id).catch(() => []),
+    fetchMyCars(supabase).catch(() => []),
     fetchPlatform(),
   ]);
 

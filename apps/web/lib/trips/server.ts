@@ -1,4 +1,6 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { fetchTripPlates } from "./plates";
 import { kenyaToday } from "@kipita/shared";
 import {
   BOOKING_SELECT,
@@ -25,6 +27,28 @@ const UUID =
 function one<T>(value: T | T[] | null | undefined): T | null {
   if (Array.isArray(value)) return value[0] ?? null;
   return value ?? null;
+}
+
+/** The embedded car has no plate: it comes from `attachPlates` for the people who may see it. */
+function toCar(car: Partial<TripCar> | null): TripCar | null {
+  if (!car) return null;
+  return {
+    make: car.make ?? null,
+    model: car.model ?? null,
+    color: car.color ?? null,
+    plate_number: null,
+  };
+}
+
+/** Fills in each booking's car plate, for the bookings whose plate the database lets this user see. */
+async function attachPlates(supabase: SupabaseClient, bookings: Booking[]): Promise<Booking[]> {
+  const plates = await fetchTripPlates(supabase, bookings.map((b) => b.trip_id));
+  if (plates.size === 0) return bookings;
+  return bookings.map((b) => {
+    const plate = plates.get(b.trip_id);
+    if (!plate || !b.trip?.vehicle) return b;
+    return { ...b, trip: { ...b.trip, vehicle: { ...b.trip.vehicle, plate_number: plate } } };
+  });
 }
 
 function toBooking(raw: unknown): Booking {
@@ -61,7 +85,7 @@ function toBooking(raw: unknown): Booking {
           price_per_seat: Number(trip.price_per_seat ?? 0),
           status: (trip.status as string) ?? "",
           driver: null,
-          vehicle: one(trip.vehicle as TripCar | TripCar[] | null),
+          vehicle: toCar(one(trip.vehicle as Partial<TripCar> | Partial<TripCar>[] | null)),
           from_lat: trip.from_lat == null ? null : Number(trip.from_lat),
           from_lng: trip.from_lng == null ? null : Number(trip.from_lng),
           to_lat: trip.to_lat == null ? null : Number(trip.to_lat),
@@ -91,7 +115,7 @@ async function fetchBookingsIn(
       .limit(limit);
 
     if (error || !data) return [];
-    const bookings = data.map(toBooking);
+    const bookings = await attachPlates(supabase, data.map(toBooking));
     const done = bookings.filter((b) => b.status === "completed").map((b) => b.id);
     if (done.length > 0) {
       const { data: rated } = await supabase
@@ -149,7 +173,7 @@ export async function fetchSeatRequests(userId: string): Promise<Booking[]> {
       .limit(50);
 
     if (error || !data) return [];
-    return data.map(toBooking);
+    return await attachPlates(supabase, data.map(toBooking));
   } catch {
     return [];
   }
@@ -221,7 +245,7 @@ export async function fetchPublishedTrips(
     const supabase = await createClient();
     const columns = `id, from_location, to_location, departure_date, departure_time,
          price_per_seat, seats_available, seats_total, status, from_lat, from_lng, to_lat, to_lng,
-         vehicle:vehicles!vehicle_id ( make, model, color, plate_number )`;
+         vehicle:vehicles!vehicle_id ( make, model, color )`;
     const today = kenyaToday();
 
     const [open, running] = await Promise.all([
@@ -246,13 +270,15 @@ export async function fetchPublishedTrips(
     const rows = [...(running.data ?? []), ...(open.data ?? [])];
     if (rows.length === 0) return [];
 
-    const tally = await tallySeats(rows.map((raw) => (raw as { id: string }).id));
+    const tripIds = rows.map((raw) => (raw as { id: string }).id);
+    const [tally, plates] = await Promise.all([tallySeats(tripIds), fetchTripPlates(supabase, tripIds)]);
 
     return rows.map((raw) => {
       const row = raw as Record<string, unknown>;
       const total = Number(row.seats_total ?? 0);
       const left = Number(row.seats_available ?? 0);
       const counts = tally.get(row.id as string);
+      const car = toCar(one(row.vehicle as Partial<TripCar> | Partial<TripCar>[] | null));
       return {
         id: row.id as string,
         from_location: (row.from_location as string) ?? "",
@@ -267,7 +293,7 @@ export async function fetchPublishedTrips(
         pending_requests: counts?.pending_requests ?? 0,
         awaiting_payment: counts?.awaiting_payment ?? 0,
         paid_seats: counts?.paid_seats ?? 0,
-        vehicle: (Array.isArray(row.vehicle) ? row.vehicle[0] : row.vehicle) as PublishedTrip["vehicle"] ?? null,
+        vehicle: car ? { ...car, plate_number: plates.get(row.id as string) ?? null } : null,
         riders: counts?.riders ?? [],
         fares_paid: counts?.fares_paid ?? 0,
         from_lat: row.from_lat == null ? null : Number(row.from_lat),
@@ -297,7 +323,7 @@ export async function fetchBooking(id: string, viewerId?: string): Promise<Booki
 
   if (bookingRes.error) throw new Error(`booking ${id}: ${bookingRes.error.code} ${bookingRes.error.message}`);
   if (!bookingRes.data) return null;
-  const booking = toBooking(bookingRes.data);
+  const [booking] = await attachPlates(supabase, [toBooking(bookingRes.data)]);
   if (booking.status === "completed") {
     booking.my_rating = ratingRes.data ? Number((ratingRes.data as { score: number }).score) : null;
   }

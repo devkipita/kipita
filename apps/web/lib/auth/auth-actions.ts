@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { currentUserIsAdmin } from "@/lib/auth/is-admin";
 import { clientIp, siteOrigin } from "@/lib/security/request";
 import { enforce, LIMITS, retryMessage } from "@/lib/security/rate-limit";
 import { clearStepUpTicket, hasStepUpTicketFor } from "@/lib/security/step-up";
@@ -60,13 +61,7 @@ export async function signInAsAdminAction(
   });
   if (error || !data.user) return fail(GENERIC_SIGN_IN_ERROR);
 
-  const { data: profile } = await supabase
-    .from("users")
-    .select("is_admin")
-    .eq("auth_id", data.user.id)
-    .maybeSingle();
-
-  if (!profile?.is_admin) {
+  if (!(await currentUserIsAdmin(supabase))) {
     await supabase.auth.signOut();
     return fail("This account isn't an admin.");
   }

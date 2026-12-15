@@ -99,23 +99,32 @@ export type DriverVehicle = {
   seats_confirmed_at?: string | null;
 };
 
-/** What the car lists need from `vehicles`. */
-export const CAR_COLUMNS = "id, make, model, color, plate_number, image_url, seat_capacity, seats_confirmed_at";
+/**
+ * The signed-in driver's own cars, newest first, or null when the lookup fails. Plates, registration and
+ * insurance are not readable from the `vehicles` table (migration 096), so this asks `my_vehicles()`,
+ * which only ever returns the caller's own rows.
+ */
+export async function fetchMyVehicleRows(supabase: SupabaseClient): Promise<DriverVehicle[] | null> {
+  const { data, error } = await supabase.rpc("my_vehicles");
+  if (error || !Array.isArray(data)) return null;
+  return data as DriverVehicle[];
+}
 
-export async function fetchMyVehicle(
-  supabase: SupabaseClient,
-  userId: string,
-): Promise<DriverVehicle | null> {
-  const { data, error } = await supabase
-    .from("vehicles")
-    .select("id, make, model, color, plate_number, image_url")
-    .eq("driver_id", userId)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+const plateKey = (plate: string | null | undefined) => (plate ?? "").trim().toUpperCase();
 
-  if (error || !data) return null;
-  return data as DriverVehicle;
+/** The car with this number plate, in a driver's own list. */
+export function findByPlate<T extends { plate_number: string | null }>(
+  rows: readonly T[],
+  plate: string,
+): T | null {
+  const wanted = plateKey(plate);
+  if (!wanted) return null;
+  return rows.find((row) => plateKey(row.plate_number) === wanted) ?? null;
+}
+
+export async function fetchMyVehicle(supabase: SupabaseClient): Promise<DriverVehicle | null> {
+  const rows = await fetchMyVehicleRows(supabase);
+  return rows?.[0] ?? null;
 }
 
 export type GarageCar = {
@@ -143,16 +152,11 @@ export function toGarageCar(row: DriverVehicle): GarageCar | null {
   };
 }
 
-export async function fetchMyCars(
-  supabase: SupabaseClient,
-  userId: string,
-): Promise<GarageCar[]> {
-  const { data, error } = await supabase
-    .from("vehicles")
-    .select(CAR_COLUMNS)
-    .eq("driver_id", userId)
-    .order("created_at", { ascending: false });
+export function toGarageCars(rows: readonly DriverVehicle[]): GarageCar[] {
+  return rows.map(toGarageCar).filter((c): c is GarageCar => c !== null);
+}
 
-  if (error || !data) return [];
-  return (data as DriverVehicle[]).map(toGarageCar).filter((c): c is GarageCar => c !== null);
+export async function fetchMyCars(supabase: SupabaseClient): Promise<GarageCar[]> {
+  const rows = await fetchMyVehicleRows(supabase);
+  return rows ? toGarageCars(rows) : [];
 }

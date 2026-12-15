@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { currentUserIsAdmin } from "@/lib/auth/is-admin";
 
 export interface AdminUser {
   id: string;
@@ -20,16 +21,16 @@ export async function requireAdmin(): Promise<AdminUser> {
   } = await supabase.auth.getUser();
   if (!user) redirect("/admin/login");
 
-  const { data: profile } = await supabase
-    .from("users")
-    .select("id, full_name, is_admin, image:avatar_url")
-    .eq("auth_id", user.id)
-    .single();
+  const [{ data: profile }, admin] = await Promise.all([
+    supabase.from("users").select("id, full_name, image:avatar_url").eq("auth_id", user.id).single(),
+    currentUserIsAdmin(supabase),
+  ]);
 
-  if (!profile?.is_admin) redirect("/admin/login?denied=1");
+  if (!profile || !admin) redirect("/admin/login?denied=1");
 
   return {
     ...(profile as AdminUser),
+    is_admin: true,
     image:
       profile.image ??
       (typeof user.user_metadata?.avatar_url === "string"
